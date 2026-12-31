@@ -98,6 +98,10 @@ where
     }
 
     /// Split the code into chunks with no larger than `max_size`.
+    ///
+    /// A single leaf node (for example a long string literal, comment or
+    /// markdown paragraph) that is larger than `max_size` is returned as its
+    /// own chunk, since it cannot be split along the syntax tree.
     pub fn split(&self, code: &[u8]) -> Result<Vec<Chunk>> {
         if code.is_empty() {
             return Ok(vec![]);
@@ -123,7 +127,9 @@ where
             return Ok(vec![]);
         }
 
-        if chunk_size <= self.max_size {
+        // A leaf node cannot be split further. Keep it as its own chunk, even
+        // if it is larger than `max_size`, instead of silently dropping it.
+        if chunk_size <= self.max_size || node.child_count() == 0 {
             return Ok(vec![Chunk {
                 subtree: format!("{}: {}", format_node(node, depth), chunk_size),
                 range: node.range(),
